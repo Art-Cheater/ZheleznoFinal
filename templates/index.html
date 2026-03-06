@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='15.png') }}?v=1">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Железно | Турнирная таблица</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #35322F;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: #E8E8E8;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #35322F;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .logo {
+            max-width: 80%;
+            max-height: 180px;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            margin: 20px 0;
+        }
+
+        .header::after {
+            content: "";
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: #FF4800;
+        }
+
+        .filter-section {
+            padding: 20px;
+            background: white;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .filter-title {
+            color: #35322F;
+            font-weight: 600;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .filter-select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #FF4800;
+            border-radius: 10px;
+            background: white;
+            color: #35322F;
+            font-size: 1em;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FF4800' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 15px center;
+            background-size: 15px;
+        }
+
+        .filter-select:hover, .filter-select:focus {
+            outline: none;
+            border-color: #FF4800;
+            box-shadow: 0 0 0 3px rgba(255, 72, 0, 0.1);
+        }
+
+        .station-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .station-type-time {
+            background: #35322F;
+            color: white;
+        }
+
+        .station-type-points {
+            background: #FF4800;
+            color: white;
+        }
+
+        .current-filter {
+            margin-top: 10px;
+            font-size: 0.9em;
+            color: #666;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .info-bar {
+            padding: 15px 20px;
+            background: white;
+            border-bottom: 1px solid #ddd;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .last-update {
+            color: #666;
+            font-size: 0.9em;
+        }
+
+        .leaderboard {
+            padding: 20px;
+        }
+
+        .team-row {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            margin: 10px 0;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: all 0.8s cubic-bezier(0.25, 0.1, 0.15, 1.2);
+            position: relative;
+            border-left: 4px solid transparent;
+        }
+
+        .team-row.gold {
+            background: linear-gradient(135deg, #FFD700 0%, #FFED4E 100%);
+            border-left: 4px solid #FF4800;
+        }
+
+        .team-row.silver {
+            background: linear-gradient(135deg, #C0C0C0 0%, #E8E8E8 100%);
+            border-left: 4px solid #FF4800;
+        }
+
+        .team-row.bronze {
+            background: linear-gradient(135deg, #CD7F32 0%, #B87333 100%);
+            border-left: 4px solid #FF4800;
+            color: white;
+        }
+
+        .team-row.move-up {
+            animation: moveUp 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+        }
+
+        .team-row.move-down {
+            animation: moveDown 0.8s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+        }
+
+        @keyframes moveUp {
+            0% {
+                transform: translateY(40px);
+                opacity: 0.3;
+            }
+            70% {
+                transform: translateY(-5px);
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        @keyframes moveDown {
+            0% {
+                transform: translateY(-40px);
+                opacity: 0.3;
+            }
+            70% {
+                transform: translateY(5px);
+            }
+            100% {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .team-row.gold.move-up,
+        .team-row.gold.move-down {
+            background: linear-gradient(135deg, #FFD700 0%, #FFED4E 100%);
+        }
+
+        .team-row.silver.move-up,
+        .team-row.silver.move-down {
+            background: linear-gradient(135deg, #C0C0C0 0%, #E8E8E8 100%);
+        }
+
+        .team-row.bronze.move-up,
+        .team-row.bronze.move-down {
+            background: linear-gradient(135deg, #CD7F32 0%, #B87333 100%);
+            color: white;
+        }
+
+        .position {
+            width: 50px;
+            height: 50px;
+            background: #FF4800;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 1.3em;
+            margin-right: 20px;
+            color: white;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        .team-info {
+            flex: 1;
+        }
+
+        .team-name {
+            font-size: 1.2em;
+            font-weight: 600;
+            margin-bottom: 5px;
+            color: #35322F;
+        }
+
+        .team-details {
+            display: flex;
+            gap: 15px;
+            font-size: 0.9em;
+        }
+
+        .team-time {
+            background: #35322F;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.85em;
+        }
+
+        .team-points-small {
+            color: #FF4800;
+            font-weight: 600;
+        }
+
+        .points-badge {
+            background: #FF4800;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+            font-size: 1.3em;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+            min-width: 80px;
+            text-align: center;
+        }
+
+        .no-teams {
+            text-align: center;
+            padding: 40px;
+            color: #35322F;
+            font-style: italic;
+        }
+
+        .error-message {
+            color: #FF4800;
+            text-align: center;
+            padding: 10px;
+            background: #fff5f0;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+
+        .stations-count {
+            display: inline-block;
+            background: #FF4800;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin-left: 8px;
+        }
+
+        .update-notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #FF4800;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes slideOut {
+            from { transform: translateX(0); opacity: 1; }
+            to { transform: translateX(100%); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="{{ url_for('static', filename='gray15.png') }}" alt="ЖЕЛЕЗНО" class="logo">
+        </div>
+
+        <div class="filter-section">
+            <div class="filter-title">
+                🔍 Фильтр по станциям
+                <span class="stations-count" id="stationsCount">0</span>
+            </div>
+            <select class="filter-select" id="stationSelect">
+                <option value="all">🏆 Все станции (общий зачет)</option>
+            </select>
+            <div class="current-filter">
+                <span id="currentFilter">Показан общий зачет по всем станциям</span>
+                <span id="stationTypeBadge" class="station-type-badge" style="display: none;"></span>
+            </div>
+        </div>
+
+        <div class="info-bar">
+            <div class="last-update" id="lastUpdate"></div>
+        </div>
+
+        <div class="leaderboard" id="leaderboard"></div>
+    </div>
+
+    <script>
+        let previousTeams = [];
+        let audioContext = null;
+        let autoRefreshInterval = null;
+        let currentStationFilter = 'all';
+        let stations = [];
+        let currentStationType = 'all';
+        let previousDataString = '';
+
+        async function loadStations() {
+            try {
+                const response = await fetch('/api/stations');
+                if (!response.ok) throw new Error('Ошибка загрузки станций');
+                
+                stations = await response.json();
+                
+                const select = document.getElementById('stationSelect');
+                const countSpan = document.getElementById('stationsCount');
+                
+                countSpan.textContent = stations.length;
+                
+                while (select.options.length > 1) {
+                    select.remove(1);
+                }
+                
+                stations.forEach(station => {
+                    const option = document.createElement('option');
+                    option.value = station.id;
+                    option.textContent = `${station.name} (${station.type === 'time' ? '⏱️ время' : '📊 баллы'})`;
+                    option.dataset.type = station.type;
+                    select.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Ошибка загрузки станций:', error);
+            }
+        }
+
+        function selectStation(stationId) {
+            currentStationFilter = stationId;
+            
+            const station = stations.find(s => s.id == stationId);
+            const typeBadge = document.getElementById('stationTypeBadge');
+            const currentFilterSpan = document.getElementById('currentFilter');
+            
+            if (stationId === 'all') {
+                currentFilterSpan.textContent = 'Показан общий зачет по всем станциям';
+                typeBadge.style.display = 'none';
+                currentStationType = 'all';
+            } else {
+                currentFilterSpan.textContent = `Станция: ${station.name}`;
+                typeBadge.style.display = 'inline-block';
+                typeBadge.className = `station-type-badge ${station.type === 'time' ? 'station-type-time' : 'station-type-points'}`;
+                typeBadge.textContent = station.type === 'time' ? '⏱️ соревнование на время' : '📊 балловая станция';
+                currentStationType = station.type;
+            }
+            
+            // Сбрасываем предыдущие данные чтобы анимация сработала при смене фильтра
+            previousTeams = [];
+            previousDataString = '';
+            refreshData();
+        }
+
+        document.getElementById('stationSelect').addEventListener('change', function(e) {
+            selectStation(e.target.value);
+        });
+
+        function initAudio() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            return audioContext;
+        }
+
+        function playSound(type) {
+            try {
+                const context = initAudio();
+                if (context.state === 'suspended') {
+                    context.resume();
+                }
+                
+                const oscillator = context.createOscillator();
+                const gainNode = context.createGain();
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                if (type === 'up') {
+                    oscillator.frequency.setValueAtTime(800, context.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(1200, context.currentTime + 0.2);
+                } else {
+                    oscillator.frequency.setValueAtTime(600, context.currentTime);
+                    oscillator.frequency.exponentialRampToValueAtTime(300, context.currentTime + 0.2);
+                }
+                
+                gainNode.gain.setValueAtTime(0.2, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.2);
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.2);
+            } catch (e) {
+                console.log('Аудио не поддерживается');
+            }
+        }
+
+        function showNotification(changes) {
+            const notification = document.createElement('div');
+            notification.className = 'update-notification';
+            
+            const upCount = changes.filter(c => c.direction === 'up').length;
+            const downCount = changes.filter(c => c.direction === 'down').length;
+            
+            notification.innerHTML = `
+                🔄 Обновление рейтинга<br>
+                ⬆️ Вверх: ${upCount} | ⬇️ Вниз: ${downCount}
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(notification);
+                }, 300);
+            }, 3000);
+        }
+
+        function formatTimeDisplay(time) {
+            if (!time) return null;
+            return time;
+        }
+
+        function sortTeams(teams, stationType) {
+            if (currentStationFilter === 'all') {
+                // Общий зачет - сортируем по баллам (убывание)
+                return [...teams].sort((a, b) => b.points - a.points);
+            } else if (stationType === 'time') {
+                // Временная станция - сортируем по времени (возрастание), null в конце
+                return [...teams].sort((a, b) => {
+                    if (!a.time && !b.time) return 0;
+                    if (!a.time) return 1;
+                    if (!b.time) return -1;
+                    return timeToSeconds(a.time) - timeToSeconds(b.time);
+                });
+            } else {
+                // Балловая станция - сортируем по баллам (убывание)
+                return [...teams].sort((a, b) => b.points - a.points);
+            }
+        }
+
+        function timeToSeconds(timeStr) {
+            if (!timeStr) return Infinity;
+            try {
+                if (timeStr.includes(':')) {
+                    const [m, s] = timeStr.split(':').map(Number);
+                    return m * 60 + s;
+                }
+                return parseInt(timeStr) || Infinity;
+            } catch {
+                return Infinity;
+            }
+        }
+
+        async function refreshData() {
+            try {
+                const url = currentStationFilter === 'all' 
+                    ? '/api/scores' 
+                    : `/api/scores?station=${currentStationFilter}`;
+                
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Ошибка загрузки данных');
+                
+                const data = await response.json();
+                
+                let teams, stationType;
+                if (currentStationFilter === 'all') {
+                    teams = data;
+                    stationType = 'all';
+                } else {
+                    teams = data.teams;
+                    stationType = data.station_type;
+                }
+                
+                // Сортируем команды
+                const sortedTeams = sortTeams(teams, stationType);
+                
+                // Создаем строку для сравнения изменений
+                const currentDataString = JSON.stringify(sortedTeams.map(t => ({
+                    id: t.id,
+                    points: t.points,
+                    time: t.time
+                })));
+                
+                // Проверяем изменения
+                if (previousTeams.length > 0) {
+                    const changes = findPositionChanges(previousTeams, sortedTeams);
+                    
+                    if (changes.length > 0) {
+                        console.log('Обнаружены изменения:', changes);
+                        
+                        // Проигрываем звуки
+                        changes.forEach(change => {
+                            playSound(change.direction);
+                        });
+                        
+                        // Показываем уведомление
+                        showNotification(changes);
+                        
+                        // Обновляем с анимациями
+                        updateLeaderboard(sortedTeams, changes, stationType);
+                    } else if (currentDataString !== previousDataString) {
+                        // Данные изменились но позиции те же (например, баллы выросли но места те же)
+                        updateLeaderboard(sortedTeams, [], stationType);
+                    }
+                } else {
+                    // Первая загрузка
+                    updateLeaderboard(sortedTeams, [], stationType);
+                }
+                
+                document.getElementById('lastUpdate').textContent = 
+                    'Последнее обновление: ' + new Date().toLocaleTimeString();
+                
+                previousTeams = JSON.parse(JSON.stringify(sortedTeams));
+                previousDataString = currentDataString;
+                
+            } catch (error) {
+                console.error('Ошибка:', error);
+                document.getElementById('leaderboard').innerHTML = 
+                    '<div class="error-message">Ошибка загрузки данных</div>';
+            }
+        }
+
+        function findPositionChanges(oldTeams, newTeams) {
+            if (oldTeams.length === 0) return [];
+            
+            const changes = [];
+            const oldPositions = {};
+            
+            oldTeams.forEach((team, index) => {
+                oldPositions[team.id] = index;
+            });
+            
+            newTeams.forEach((team, newIndex) => {
+                const oldIndex = oldPositions[team.id];
+                if (oldIndex !== undefined && oldIndex !== newIndex) {
+                    changes.push({
+                        id: team.id,
+                        direction: newIndex < oldIndex ? 'up' : 'down'
+                    });
+                }
+            });
+            
+            return changes;
+        }
+
+        function updateLeaderboard(teams, changes, stationType) {
+            const leaderboard = document.getElementById('leaderboard');
+            
+            if (teams.length === 0) {
+                leaderboard.innerHTML = '<div class="no-teams">🏆 Пока нет команд для отображения</div>';
+                return;
+            }
+            
+            let html = '';
+            
+            teams.forEach((team, index) => {
+                const position = index + 1;
+                let medalClass = '';
+                if (position === 1) medalClass = 'gold';
+                else if (position === 2) medalClass = 'silver';
+                else if (position === 3) medalClass = 'bronze';
+                
+                const change = changes.find(c => c.id === team.id);
+                const animationClass = change ? ` move-${change.direction}` : '';
+                
+                if (currentStationFilter === 'all') {
+                    // Общий зачет - только баллы
+                    html += `
+                        <div class="team-row${medalClass ? ' ' + medalClass : ''}${animationClass}">
+                            <div class="position">${position}</div>
+                            <div class="team-info">
+                                <div class="team-name">${team.name}</div>
+                                <div class="team-details">
+                                    <span class="team-points-small">общий зачет</span>
+                                </div>
+                            </div>
+                            <div class="points-badge">${team.points} pts</div>
+                        </div>
+                    `;
+                } else if (stationType === 'time') {
+                    // Временная станция - показываем время
+                    let timeDisplay = team.time ? team.time : '⏳ ожидание';
+                    html += `
+                        <div class="team-row${medalClass ? ' ' + medalClass : ''}${animationClass}">
+                            <div class="position">${position}</div>
+                            <div class="team-info">
+                                <div class="team-name">${team.name}</div>
+                                <div class="team-details">
+                                    <span class="team-time">⏱️ ${timeDisplay}</span>
+                                    <span class="team-points-small">${team.points} pts</span>
+                                </div>
+                            </div>
+                            <div class="points-badge">${team.points} pts</div>
+                        </div>
+                    `;
+                } else {
+                    // Балловая станция - сортировка по баллам
+                    html += `
+                        <div class="team-row${medalClass ? ' ' + medalClass : ''}${animationClass}">
+                            <div class="position">${position}</div>
+                            <div class="team-info">
+                                <div class="team-name">${team.name}</div>
+                                <div class="team-details">
+                                    <span class="team-points-small">${team.points} pts</span>
+                                </div>
+                            </div>
+                            <div class="points-badge">${team.points} pts</div>
+                        </div>
+                    `;
+                }
+            });
+            
+            leaderboard.innerHTML = html;
+        }
+
+        function setupAutoRefresh() {
+            if (autoRefreshInterval) clearInterval(autoRefreshInterval);
+            autoRefreshInterval = setInterval(refreshData, 5000);
+        }
+
+        window.onload = async () => {
+            await loadStations();
+            await refreshData();
+            setupAutoRefresh();
+            
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    refreshData();
+                }
+            });
+        };
+    </script>
+</body>
+</html>

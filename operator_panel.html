@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Железно | Панель оператора</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: #35322F;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: #E8E8E8;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            color: #35322F;
+            margin-bottom: 10px;
+            padding-bottom: 10px;
+            border-bottom: 3px solid #FF4800;
+        }
+
+        .station-badge {
+            background: #FF4800;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 30px;
+            display: inline-block;
+            margin-bottom: 20px;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .station-type {
+            background: #35322F;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            border-left: 4px solid #FF4800;
+        }
+
+        h2 {
+            color: #35322F;
+            margin-bottom: 20px;
+        }
+
+        form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        select, input, button {
+            padding: 12px;
+            border: 2px solid #E8E8E8;
+            border-radius: 5px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #FF4800;
+        }
+
+        button {
+            background: #FF4800;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(255, 72, 0, 0.4);
+        }
+
+        .time-input {
+            font-family: monospace;
+            font-size: 1.2em;
+            letter-spacing: 1px;
+        }
+
+        .time-hint {
+            color: #666;
+            font-size: 0.9em;
+            margin-top: -10px;
+        }
+
+        .scores-table {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th {
+            background: #FF4800;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #E8E8E8;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover {
+            background: #f5f5f5;
+        }
+
+        .points-badge {
+            background: #FF4800;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .time-badge {
+            background: #35322F;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: inline-block;
+        }
+
+        .position-badge {
+            background: #FFD700;
+            color: #35322F;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+
+        .footer {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logout-btn {
+            background: #35322F;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-decoration: none;
+        }
+
+        .logout-btn:hover {
+            background: #1a1a1a;
+        }
+
+        .flash-messages {
+            margin-bottom: 20px;
+        }
+
+        .flash {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .flash.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .flash.error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .info-message {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #FF4800;
+        }
+
+        #timeError {
+            color: #FF4800;
+            font-size: 0.85em;
+            margin-top: 5px;
+            font-weight: 500;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>👤 Панель оператора</h1>
+        
+        <div>
+            <span class="station-badge">
+                🗺️ {{ station_name }}
+            </span>
+            <span class="station-type">
+                {% if station_type == 'time' %}
+                    ⏱️ Станция со временем
+                {% else %}
+                    📊 Станция с баллами
+                {% endif %}
+            </span>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-messages">
+                    {% for category, message in messages %}
+                        <div class="flash {{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <div class="card">
+            <h2>➕ Добавить результат</h2>
+            
+            {% if station_type == 'time' %}
+                <div class="info-message">
+                    ⏱️ На этой станции учитывается время. После ввода времени для всех команд баллы будут рассчитаны автоматически (15,14,13...).
+                    <br>При одинаковом времени команды получают одинаковые баллы.
+                </div>
+                <form action="/operator/save_result" method="post" onsubmit="return validateTime()">
+                    <select name="team_id" id="teamSelect" required>
+                        <option value="">Выберите команду</option>
+                        {% for team in teams %}
+                            <option value="{{ team[0] }}">{{ team[1] }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <div style="position: relative;">
+                        <input type="text" 
+                               name="time" 
+                               id="timeInput" 
+                               class="time-input" 
+                               placeholder="Введите время (например 1234 → 12:34)" 
+                               required 
+                               maxlength="5"
+                               inputmode="numeric"
+                               autocomplete="off">
+                        <div id="timeError"></div>
+                    </div>
+                    
+                    <div class="time-hint">
+                        ⏱️ Просто введите цифры — двоеточие добавится автоматически<br>
+                        Например: <strong>1234</strong> → 12:34, <strong>530</strong> → 05:30
+                    </div>
+                    
+                    <button type="submit">⏱️ Сохранить время</button>
+                </form>
+
+                <script>
+                let ignoreNextInput = false;
+
+                // Автоматическое форматирование времени
+                document.getElementById('timeInput').addEventListener('input', function(e) {
+                    if (ignoreNextInput) {
+                        ignoreNextInput = false;
+                        return;
+                    }
+
+                    let cursorPos = e.target.selectionStart;
+                    let oldLength = e.target.value.length;
+                    let rawValue = e.target.value.replace(/\D/g, ''); // Удаляем всё кроме цифр
+                    
+                    // Ограничиваем длину до 4 цифр
+                    if (rawValue.length > 4) {
+                        rawValue = rawValue.slice(0, 4);
+                    }
+                    
+                    let formattedValue = rawValue;
+                    
+                    // Форматируем только если есть что форматировать
+                    if (rawValue.length > 0) {
+                        if (rawValue.length <= 2) {
+                            // Просто цифры без двоеточия
+                            formattedValue = rawValue;
+                        } else {
+                            // Добавляем двоеточие после двух цифр
+                            formattedValue = rawValue.slice(0, 2) + ':' + rawValue.slice(2);
+                        }
+                    }
+                    
+                    // Вычисляем новую позицию курсора
+                    let newCursorPos = cursorPos;
+                    if (rawValue.length === 3 && oldLength === 2) {
+                        // Когда ввели третью цифру, курсор должен быть после двоеточия
+                        newCursorPos = 3;
+                    } else if (rawValue.length === 2 && oldLength === 4) {
+                        // Когда стерли до двух цифр, курсор в конце
+                        newCursorPos = 2;
+                    }
+                    
+                    e.target.value = formattedValue;
+                    
+                    // Восстанавливаем позицию курсора
+                    if (newCursorPos) {
+                        ignoreNextInput = true;
+                        e.target.setSelectionRange(newCursorPos, newCursorPos);
+                    }
+                });
+
+                function validateTime() {
+                    const timeInput = document.getElementById('timeInput');
+                    const errorDiv = document.getElementById('timeError');
+                    const teamSelect = document.getElementById('teamSelect');
+                    
+                    // Проверка выбора команды
+                    if (!teamSelect.value) {
+                        alert('Пожалуйста, выберите команду');
+                        teamSelect.focus();
+                        return false;
+                    }
+                    
+                    const timeValue = timeInput.value.trim();
+                    
+                    // Проверка на пустое поле
+                    if (!timeValue) {
+                        errorDiv.textContent = '⛔ Введите время';
+                        errorDiv.style.display = 'block';
+                        timeInput.focus();
+                        return false;
+                    }
+                    
+                    // Проверка формата (цифры или цифры:цифры)
+                    const timeRegex = /^(\d{1,2})(?::(\d{2}))?$/;
+                    const match = timeValue.match(timeRegex);
+                    
+                    if (!match) {
+                        errorDiv.textContent = '⛔ Неверный формат. Введите 2 или 4 цифры';
+                        errorDiv.style.display = 'block';
+                        timeInput.focus();
+                        return false;
+                    }
+                    
+                    let minutes, seconds;
+                    
+                    if (match[2]) {
+                        // Формат ЧЧ:ММ
+                        minutes = parseInt(match[1], 10);
+                        seconds = parseInt(match[2], 10);
+                    } else {
+                        // Только минуты
+                        minutes = parseInt(match[1], 10);
+                        seconds = 0;
+                    }
+                    
+                    // Проверка минут (0-59)
+                    if (minutes < 0 || minutes > 59) {
+                        errorDiv.textContent = '⛔ Минуты должны быть от 0 до 59';
+                        errorDiv.style.display = 'block';
+                        timeInput.focus();
+                        return false;
+                    }
+                    
+                    // Проверка секунд (0-59)
+                    if (seconds < 0 || seconds > 59) {
+                        errorDiv.textContent = '⛔ Секунды должны быть от 0 до 59';
+                        errorDiv.style.display = 'block';
+                        timeInput.focus();
+                        return false;
+                    }
+                    
+                    // Форматируем перед отправкой
+                    const formattedMinutes = minutes.toString().padStart(2, '0');
+                    const formattedSeconds = seconds.toString().padStart(2, '0');
+                    timeInput.value = `${formattedMinutes}:${formattedSeconds}`;
+                    
+                    errorDiv.style.display = 'none';
+                    return true;
+                }
+                
+                // Очистка ошибки при фокусе
+                document.getElementById('timeInput').addEventListener('focus', function() {
+                    document.getElementById('timeError').style.display = 'none';
+                });
+
+                // Обработка клавиши Backspace
+                document.getElementById('timeInput').addEventListener('keydown', function(e) {
+                    if (e.key === 'Backspace') {
+                        let value = this.value;
+                        let cursorPos = this.selectionStart;
+                        
+                        // Если курсор сразу после двоеточия, удаляем и двоеточие
+                        if (value[cursorPos - 1] === ':') {
+                            e.preventDefault();
+                            let newValue = value.slice(0, cursorPos - 1) + value.slice(cursorPos);
+                            this.value = newValue;
+                            this.setSelectionRange(cursorPos - 1, cursorPos - 1);
+                        }
+                    }
+                });
+                </script>
+            {% else %}
+                <form action="/operator/save_result" method="post">
+                    <select name="team_id" required>
+                        <option value="">Выберите команду</option>
+                        {% for team in teams %}
+                            <option value="{{ team[0] }}">{{ team[1] }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <input type="number" name="points" placeholder="Количество баллов" required min="1">
+                    <button type="submit">➕ Добавить баллы</button>
+                </form>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h2>📊 Текущие результаты на станции</h2>
+            
+            {% if station_type == 'time' %}
+                <div class="scores-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Место</th>
+                                <th>Команда</th>
+                                <th>Время</th>
+                                <th>Баллы</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% set ns = namespace(has_times=false) %}
+                            {% for score in scores %}
+                                {% if score[3] %}
+                                    {% set ns.has_times = true %}
+                                {% endif %}
+                            {% endfor %}
+                            
+                            {% if ns.has_times %}
+                                {% for score in scores %}
+                                <tr>
+                                    <td>
+                                        {% if score[3] %}
+                                            {{ loop.index }}
+                                            {% if loop.index == 1 %}
+                                                <span class="position-badge">🥇</span>
+                                            {% elif loop.index == 2 %}
+                                                <span class="position-badge">🥈</span>
+                                            {% elif loop.index == 3 %}
+                                                <span class="position-badge">🥉</span>
+                                            {% endif %}
+                                        {% else %}
+                                            —
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ score[1] }}</td>
+                                    <td>
+                                        {% if score[3] %}
+                                            <span class="time-badge">{{ score[3] }}</span>
+                                        {% else %}
+                                            <span style="color: #999;">⏳ ожидание</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <span class="points-badge">{{ score[2] }}</span>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" style="text-align: center;">Пока нет данных о времени</td>
+                                </tr>
+                            {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                
+                {% set total_with_time = scores|selectattr('3')|list|length %}
+                <p style="margin-top: 10px; color: #666;">
+                    ✅ Команд с временем: {{ total_with_time }} / 15
+                    {% if total_with_time == 15 %}
+                        <br>🎉 Все команды заполнены! Баллы рассчитаны.
+                    {% endif %}
+                </p>
+            {% else %}
+                <div class="scores-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Команда</th>
+                                <th>Баллы</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for score in scores %}
+                            <tr>
+                                <td>{{ score[1] }}</td>
+                                <td><span class="points-badge">{{ score[2] }}</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="2" style="text-align: center;">Пока нет баллов на этой станции</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="footer">
+            <a href="/operator/logout" class="logout-btn">🚪 Выйти</a>
+            <a href="/" target="_blank" style="color: #FF4800;">🏆 Смотреть турнирную таблицу</a>
+        </div>
+    </div>
+</body>
+</html>
